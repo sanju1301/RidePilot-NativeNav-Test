@@ -1,0 +1,28 @@
+name: Build Native Navigation Test APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.1.0'
+      - name: Build native test APK
+        env:
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+        run: |
+          if [ -z "$GOOGLE_MAPS_API_KEY" ]; then echo 'Missing GOOGLE_MAPS_API_KEY secret'; exit 1; fi
+          gradle :app:assembleDebug -PmapsApiKey="$GOOGLE_MAPS_API_KEY" --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RidePilot-NativeNav-Test-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
